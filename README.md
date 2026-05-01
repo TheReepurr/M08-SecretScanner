@@ -114,9 +114,9 @@ Total findings: 1
 Create a file named `sample_secrets.txt`:
 
 ```text
-GOOGLE_API_KEY = "AIza12345678901234567890123456789012345"
-password = "SuperSecretPassword123"
------BEGIN PRIVATE KEY-----
+GOOGLE_API_KEY = "<REDACTED>"
+password = "<REDACTED>"
+-----BEGIN PRIVATE KEY-----  (REDACTED)
 ```
 
 Then run:
