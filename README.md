@@ -1,142 +1,97 @@
-# Python Hardcoded Secret Scanner
+# Secret Scanner – Final Project
 
-This project is a Python-based command-line tool that scans a file or directory for common hardcoded secret patterns such as API keys, passwords, tokens, and private keys.
+This project is a Python-based command‑line tool that scans files or entire directories for hardcoded secrets. It detects common API keys, tokens, passwords, and private key formats using regular expressions.
 
-It uses regular expressions to search source code and configuration files for strings that look like secrets. The output report includes the filename, line number, secret type, and matched string. By default, the console output masks the full secret to avoid exposing sensitive data during review.
+The tool is designed to help identify accidental credential exposure in source code or configuration files.
+
+---
 
 ## Features
 
-- Accepts either a single file path or a directory path.
-- Recursively scans directories.
-- Uses regex patterns for common secret formats.
-- Reports filename, line number, matched string, and secret type.
-- Includes logging through Python's `logging` module.
-- Provides a clear command-line interface using `argparse`.
-- Can optionally write findings to a CSV file.
-- Returns exit code `1` when findings are discovered, which is useful for CI/CD pipelines.
+- Accepts a **file or directory** as input
+- Uses **regex patterns** to detect secrets
+- Includes **at least 5 patterns** from the public `odomojuli/regextokens` repository
+- Outputs:
+  - Filename
+  - Line number
+  - Type of secret
+  - Matched string
+- Logs activity to `secret_scanner.log`
+- Simple CLI interface using `argparse`
 
-## Detection Logic
+---
 
-The scanner defines a list of named regex patterns in `SECRET_PATTERNS`. Each line of each scanned text file is checked against every pattern. When a regex matches, the scanner records:
+## Secret Patterns Included
 
-- File path
-- Line number
-- Pattern name
-- Matched string
-- Line preview
+This scanner includes **7 patterns directly inspired by the regextokens GitHub repository**, including:
 
-The patterns are based on common token formats and the public `odomojuli/regextokens` reference list. The project includes more than the minimum five required patterns. Examples include:
+- GitHub Personal Access Token (`ghp_...`)
+- GitHub Fine‑Grained PAT (`github_pat_...`)
+- Google API Key (`AIza...`)
+- Slack Token (`xoxb-`, `xoxp-`, etc.)
+- Stripe Live Secret Key (`sk_live_...`)
+- SendGrid API Key (`SG.xxxxx.yyyyy`)
+- npm Token (`npm_...`)
 
-| Pattern Name | Regex Purpose |
-|---|---|
-| GitHub Personal Access Token | Detects classic GitHub PATs beginning with `ghp_` |
-| GitHub Fine-Grained PAT | Detects fine-grained GitHub PATs beginning with `github_pat_` |
-| Google API Key | Detects Google keys beginning with `AIza` |
-| Slack Token | Detects Slack OAuth-style tokens beginning with `xox...` |
-| Stripe Live Secret Key | Detects live Stripe keys beginning with `sk_live_` |
-| SendGrid API Key | Detects SendGrid keys beginning with `SG.` |
-| Shopify Token | Detects Shopify access token prefixes such as `shpat_` |
-| npm Access Token | Detects npm tokens beginning with `npm_` |
-| Private Key Block | Detects PEM private key headers |
-| Generic Password Assignment | Detects suspicious password assignments such as `password = "..."` |
-| Generic API/Secret Token Assignment | Detects suspicious token or API key assignments |
+Additional generic patterns detect:
 
-## Why Regex Scanning Helps
+- Password assignments
+- Generic API/secret tokens
 
-Hardcoded secrets are dangerous because attackers can use them to access APIs, cloud accounts, databases, or private systems. Regex scanning does not prove a value is active or valid, but it helps identify strings that should be reviewed and removed from source code.
+---
 
-## Installation
+## How It Works
 
-This tool only uses the Python standard library. No external packages are required.
+1. The script walks through a file or directory.
+2. Each line is checked against all regex patterns.
+3. When a match is found, it is added to the report.
+4. A summary is printed to the console.
+5. All activity is logged to `secret_scanner.log`.
 
-Recommended Python version:
-
-```bash
-python --version
-```
-
-Use Python 3.9 or newer.
+---
 
 ## Usage
 
-Scan a single file:
+### Scan a single file
+python3 secret_scanner.py path/to/file.py
 
-```bash
-python secret_scanner.py path/to/file.py
-```
+### Scan a directory
+python3 secret_scanner.py path/to/project/
 
-Scan a directory recursively:
+### Example output
+=== Secret Scan Report ===
 
-```bash
-python secret_scanner.py path/to/project
-```
+[GitHub PAT] src/app.py (line 42): ghp_abcd1234abcd1234abcd1234abcd1234abcd
+[Google API Key] config.js (line 10): AIzaSyAEXAMPLEKEY1234567890abcd12345
 
-Write findings to a CSV report:
+Total findings: 2
 
-```bash
-python secret_scanner.py path/to/project --output findings.csv
-```
+---
 
-Show the full matching line in the console output:
+## Logging
 
-```bash
-python secret_scanner.py path/to/project --show-full-line
-```
+A log file named `secret_scanner.log` is created automatically.  
+It records:
 
-Scan every file type instead of only common source/config files:
+- Start and end of scans
+- Files scanned
+- Errors reading files
+- Number of findings
 
-```bash
-python secret_scanner.py path/to/project --include-all-files
-```
+---
 
-Use debug logging:
+## Requirements
 
-```bash
-python secret_scanner.py path/to/project --log-level DEBUG
-```
+- Python 3.8+
+- No external libraries required
 
-## Example Output
+---
 
-```text
-INFO: Scanning 4 file(s)
-Potential hardcoded secrets found:
+## Notes
 
-File: /example/app/config.py
-Line: 3
-Type: Google API Key
-Match: AIza...abcd
-------------------------------------------------------------
-Total findings: 1
-```
+This tool is for educational purposes and demonstrates:
 
-## Example Test File
-
-Create a file named `sample_secrets.txt`:
-
-```text
-GOOGLE_API_KEY = "<REDACTED>"
-password = "<REDACTED>"
------BEGIN PRIVATE KEY-----  (REDACTED)
-```
-
-Then run:
-
-```bash
-python secret_scanner.py sample_secrets.txt --show-full-line
-```
-
-## Security Notes and Limitations
-
-- Regex scanning can produce false positives.
-- Some generic patterns require context words such as `password`, `token`, `secret`, or `api_key` to reduce false positives.
-- The tool masks findings in normal console output, but CSV reports contain the full match for assignment review.
-- If a real secret is found, rotate or revoke it immediately and remove it from version control history.
-- This project is a learning tool and should not replace full enterprise secret scanning tools.
-
-## Project Files
-
-```text
-secret_scanner_project/
-├── README.md
-└── secret_scanner.py
-```
+- Regex‑based secret detection
+- CLI design with `argparse`
+- Logging best practices
+- File and directory traversal
